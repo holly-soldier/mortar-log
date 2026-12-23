@@ -1,0 +1,20 @@
+{
+  "name": "迫撃砲 射撃記録・弾着図",
+  "short_name": "射撃記録",
+  "description": "オフライン対応の迫撃砲 射撃記録・交会法計算・砲目線弾着図アプリ",
+  "lang": "ja",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f8fafc",
+  "theme_color": "#1e293b",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%231e293b'/%3E%3Ccircle cx='256' cy='256' r='148' fill='none' stroke='%23e2e8f0' stroke-width='20'/%3E%3Ccircle cx='256' cy='256' r='64' fill='none' stroke='%2394a3b8' stroke-width='14' stroke-dasharray='16 12'/%3E%3Cline x1='256' y1='64' x2='256' y2='448' stroke='%23e2e8f0' stroke-width='16' stroke-linecap='round'/%3E%3Cline x1='64' y1='256' x2='448' y2='256' stroke='%23e2e8f0' stroke-width='16' stroke-linecap='round'/%3E%3Ccircle cx='256' cy='256' r='16' fill='%23ef4444'/%3E%3C/svg%3E",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
