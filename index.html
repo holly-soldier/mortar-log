@@ -1,0 +1,2635 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="迫撃砲記録" />
+  <meta name="theme-color" content="#1e293b" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>迫撃砲 射撃記録・弾着図</title>
+  <style>
+    /* =========================================================================
+       基本リセット・デザイン変数（外部CDN不使用・モバイルファースト）
+       ========================================================================= */
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-sub: #f8fafc;
+      --header-bg: #1e293b;
+      --header-dark: #0f172a;
+      --border: #cbd5e1;
+      --border-light: #e2e8f0;
+      --text: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #64748b;
+      --accent: #0284c7;
+      --accent-dark: #0369a1;
+      --danger: #dc2626;
+      --danger-dark: #b91c1c;
+      --input-bg: #fefce8;
+      --focus-ring: rgba(2, 132, 199, 0.25);
+      --radius: 12px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Segoe UI", Meiryo, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* iOS Safari 自動ズーム防止のため input/select は必ず 16px 以上 */
+    input, select, button, textarea {
+      font-family: inherit;
+    }
+
+    .input-cell {
+      width: 100%;
+      font-size: 16px;
+      line-height: 1.3;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background-color: var(--input-bg);
+      color: var(--text);
+      min-height: 40px;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+    }
+
+    .input-cell:focus {
+      outline: none;
+      background-color: #ffffff;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    .input-compact {
+      padding: 6px 8px;
+      min-height: 36px;
+    }
+
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+    .text-neg { color: #dc2626 !important; font-weight: 700 !important; }
+    .font-bold { font-weight: 700; }
+
+    /* =========================================================================
+       固定トップヘッダー ＋ 更新バナー ＋ 横スクロール状況タブバー
+       ========================================================================= */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--header-bg);
+      color: #ffffff;
+      padding-top: var(--safe-top);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.22);
+    }
+
+    .update-banner {
+      background: #0284c7;
+      color: #ffffff;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .header-top {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 8px 12px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ver-badge {
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.14);
+      color: #e2e8f0;
+      font-family: var(--font-mono);
+      flex-shrink: 0;
+    }
+
+    .net-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #cbd5e1;
+      flex-shrink: 0;
+    }
+
+    .net-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25);
+    }
+
+    .net-dot.offline {
+      background: #f59e0b;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.28);
+    }
+
+    /* Excel風 状況タブバー */
+    .sit-tab-bar {
+      background: var(--header-dark);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .sit-tab-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 6px 10px 0;
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .sit-tab-strip {
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      flex: 1;
+    }
+
+    .sit-tab-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .sit-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 12px;
+      border-radius: 8px 8px 0 0;
+      border: 1px solid #334155;
+      border-bottom: none;
+      background: #1e293b;
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .sit-tab.active {
+      background: var(--bg);
+      color: var(--text);
+      font-weight: 800;
+      border-color: var(--bg);
+    }
+
+    .sit-tab-add {
+      padding: 6px 11px;
+      margin-bottom: 5px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #334155;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* =========================================================================
+       メインコンテンツ領域・カード・ボタン
+       ========================================================================= */
+    .main-wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 12px 10px calc(76px + var(--safe-bottom));
+    }
+
+    .tab-view {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      padding: 12px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-title::before {
+      content: "";
+      width: 5px;
+      height: 15px;
+      border-radius: 2px;
+      background: var(--header-bg);
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid var(--border-light);
+    }
+
+    .pill-dark {
+      background: var(--header-bg);
+      color: #ffffff;
+      border-color: var(--header-bg);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      min-height: 38px;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary { background: var(--header-bg); color: #ffffff; }
+    .btn-accent  { background: var(--accent); color: #ffffff; }
+    .btn-light   { background: #f8fafc; color: var(--text); border-color: var(--border); }
+    .btn-danger  { background: var(--danger); color: #ffffff; }
+    .btn-danger-soft { background: #ffffff; color: var(--danger-dark); border-color: #fecaca; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; min-height: 34px; }
+    .btn-full { width: 100%; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-bottom: 4px;
+    }
+
+    .hint-text {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================================
+       Tab 1: 座標カード ＆ 諸元カード
+       ========================================================================= */
+    .coord-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .coord-item {
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 9px;
+      background: var(--surface-sub);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .coord-item.is-base {
+      border-color: #64748b;
+      background: #f1f5f9;
+    }
+
+    .coord-item-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .coord-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .color-dot {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .coord-metrics {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: 7px;
+      padding: 3px 8px;
+    }
+
+    .calc-box {
+      background: var(--surface-sub);
+      border: 1px solid var(--border-light);
+      border-radius: 9px;
+      padding: 8px;
+    }
+
+    .calc-box-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .calc-box-val {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text);
+      margin-top: 2px;
+    }
+
+    /* =========================================================================
+       Tab 2: 弾着入力（一括分隊バー ＆ モバイル弾着カード）
+       ========================================================================= */
+    .bulk-bar {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .shot-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .shot-card {
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 9px;
+      background: var(--surface-sub);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .shot-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .shot-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 26px;
+      padding: 0 6px;
+      border-radius: 6px;
+      background: var(--header-bg);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .shot-result-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: 7px;
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      font-size: 11px;
+      color: var(--text-sub);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .status-ok   { background: #d1fae5; color: #047857; }
+    .status-warn { background: #fef3c7; color: #92400e; }
+    .status-err  { background: #fee2e2; color: #b91c1c; }
+
+    /* =========================================================================
+       Tab 3: 弾着図（高DPI正方形Canvas・スケールピル・凡例）
+       ========================================================================= */
+    .scale-pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .scale-pills::-webkit-scrollbar { display: none; }
+
+    .scale-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .scale-pill.active {
+      background: var(--header-bg);
+      color: #ffffff;
+      border-color: var(--header-bg);
+    }
+
+    .canvas-square {
+      width: 100%;
+      max-width: 620px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    #impactCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .legend-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-sub);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* =========================================================================
+       固定ボトムナビゲーション（4タブ・片手操作向け）
+       ========================================================================= */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      padding-bottom: var(--safe-bottom);
+      box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.08);
+    }
+
+    .bottom-nav-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 8px 4px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 54px;
+    }
+
+    .nav-btn.active {
+      color: var(--accent-dark);
+    }
+
+    .nav-btn svg {
+      width: 20px;
+      height: 20px;
+      stroke-width: 2;
+    }
+
+    /* =========================================================================
+       モーダル・トースト
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 380px;
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.28);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .modal-msg {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-sub);
+      white-space: pre-line;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .toast-box {
+      position: fixed;
+      left: 50%;
+      bottom: calc(68px + var(--safe-bottom));
+      transform: translateX(-50%);
+      z-index: 70;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: calc(100% - 24px);
+      max-width: 420px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: var(--header-dark);
+      color: #ffffff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.28);
+      transition: opacity 0.25s ease;
+    }
+
+    .toast-error { background: var(--danger-dark); }
+
+    /* =========================================================================
+       印刷用レイアウト（現在状況 / 全状況一括）
+       ========================================================================= */
+    #printArea { display: none; }
+
+    @media print {
+      @page { size: A4 portrait; margin: 8mm; }
+      body { background: #ffffff !important; font-size: 8.5pt !important; }
+      .no-print, .app-header, .bottom-nav, .main-wrap, .modal-backdrop, .toast-box {
+        display: none !important;
+      }
+      #printArea { display: block !important; }
+      .print-page {
+        break-after: page;
+        page-break-after: always;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .print-page:last-child {
+        break-after: auto;
+        page-break-after: auto;
+      }
+      .print-head {
+        border-bottom: 2px solid #0f172a;
+        padding-bottom: 4px;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+      .print-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 7.5pt;
+      }
+      .print-table th, .print-table td {
+        border: 1px solid #cbd5e1;
+        padding: 2px 4px;
+      }
+      .print-table th { background: #f1f5f9; }
+      .print-canvas-wrap {
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        padding: 4px;
+        display: flex;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =========================================================================
+       固定トップヘッダー（タイトル・バージョン・回線状態・状況タブバー）
+       ========================================================================= -->
+  <header class="app-header no-print">
+    <!-- Service Worker 更新通知バナー -->
+    <div id="swUpdateBanner" class="update-banner hidden">
+      <span>新しいバージョンが利用可能です</span>
+      <button id="btnSwApplyUpdate" type="button" class="btn btn-light btn-sm">今すぐ更新</button>
+    </div>
+
+    <div class="header-top">
+      <div class="brand">
+        <h1 class="brand-title">迫撃砲 射撃記録・弾着図</h1>
+        <span id="appVersionBadge" class="ver-badge">v1.0.0</span>
+      </div>
+      <div class="net-status">
+        <span id="netDot" class="net-dot"></span>
+        <span id="netLabel">オンライン</span>
+      </div>
+    </div>
+
+    <div class="sit-tab-bar">
+      <div class="sit-tab-inner">
+        <div id="sitTabStrip" class="sit-tab-strip"></div>
+        <button id="btnQuickAddSit" type="button" class="sit-tab-add" title="新規状況を追加（状況1の基本情報を引継）">＋</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       メインコンテンツ（4タブ切替）
+       ========================================================================= -->
+  <main class="main-wrap no-print">
+
+    <!-- ==================== Tab 1: 座標・諸元 ==================== -->
+    <section id="viewCoords" class="tab-view">
+      <!-- 基本情報カード -->
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">基本情報・編成</h2>
+          <span id="sitCountBadge" class="pill">状況 1 / 1</span>
+        </div>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <div>
+            <label for="infoSituation" class="field-label">状況名 (タブ連動)</label>
+            <input id="infoSituation" type="text" class="input-cell font-bold" placeholder="状況1" />
+          </div>
+          <div>
+            <label for="infoTitle" class="field-label">射撃タイトル (引継)</label>
+            <input id="infoTitle" type="text" class="input-cell font-bold" placeholder="実弾射撃訓練" />
+          </div>
+          <div>
+            <label for="infoDate" class="field-label">射撃日時 (引継)</label>
+            <input id="infoDate" type="text" class="input-cell" placeholder="2026/12/24" />
+          </div>
+          <div>
+            <label for="infoWeather" class="field-label">天候 (引継)</label>
+            <input id="infoWeather" type="text" class="input-cell" placeholder="晴・微風" />
+          </div>
+          <div>
+            <label for="infoPlace" class="field-label">場所 (引継)</label>
+            <input id="infoPlace" type="text" class="input-cell" placeholder="演習場" />
+          </div>
+          <div class="grid-2">
+            <div>
+              <label for="selectSquadCount" class="field-label">分隊数</label>
+              <select id="selectSquadCount" class="input-cell font-bold">
+                <option value="1">1分隊</option>
+                <option value="2">2分隊</option>
+                <option value="3">3分隊</option>
+                <option value="4">4分隊</option>
+                <option value="5">5分隊</option>
+                <option value="6">6分隊</option>
+              </select>
+            </div>
+            <div>
+              <label for="selectBaseGun" class="field-label">基準砲</label>
+              <select id="selectBaseGun" class="input-cell font-bold"></select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 座標カード一覧 -->
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">座標・方位角・距離</h2>
+          <span class="hint-text">4桁整数は自動10倍補正</span>
+        </div>
+        <div id="coordList" class="coord-list"></div>
+      </div>
+
+      <!-- 独立した諸元・採点圏カード -->
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">諸元・採点圏データ</h2>
+          <span id="specBaseGunLabel" class="pill pill-dark">基準: 砲1</span>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div>
+            <label for="specCharge" class="field-label">装薬数</label>
+            <input id="specCharge" type="text" class="input-cell text-right mono" placeholder="5" />
+          </div>
+          <div>
+            <label for="specGunInterval" class="field-label">砲間隔 (m)</label>
+            <input id="specGunInterval" type="text" inputmode="decimal" class="input-cell text-right mono" placeholder="40" />
+          </div>
+          <div>
+            <label for="specPER" class="field-label">PER (射距離 m)</label>
+            <input id="specPER" type="text" inputmode="decimal" class="input-cell text-right mono" placeholder="20" />
+          </div>
+          <div>
+            <label for="specPED" class="field-label">PED (方向 m)</label>
+            <input id="specPED" type="text" inputmode="decimal" class="input-cell text-right mono" placeholder="10" />
+          </div>
+        </div>
+
+        <div style="margin-bottom:10px;">
+          <label for="specScoringZone" class="field-label">採点圏</label>
+          <select id="specScoringZone" class="input-cell font-bold">
+            <option value="2PER(D)">2PER(D)</option>
+            <option value="4PER(D)">4PER(D)</option>
+          </select>
+        </div>
+
+        <div class="grid-2">
+          <div class="calc-box">
+            <div class="calc-box-label">砲目方位角 / 砲目距離</div>
+            <div class="calc-box-val mono"><span id="outMtAz">-</span> / <span id="outMtRn">-</span>m</div>
+          </div>
+          <div class="calc-box">
+            <div class="calc-box-label">観砲頂角</div>
+            <div class="calc-box-val mono"><span id="outAngleT">-</span> ミル</div>
+          </div>
+          <div class="calc-box">
+            <div class="calc-box-label">QPER / 方向比</div>
+            <div class="calc-box-val mono"><span id="outQPER">-</span> / <span id="outDirRatio">-</span></div>
+          </div>
+          <div class="calc-box">
+            <div class="calc-box-label">砲間隔ミル</div>
+            <div class="calc-box-val mono"><span id="outGunIntMil">-</span> ミル</div>
+          </div>
+          <div class="calc-box">
+            <div class="calc-box-label">採点圏 縦 (射距離)</div>
+            <div id="outZoneVert" class="calc-box-val mono" style="font-size:13px;">-</div>
+          </div>
+          <div class="calc-box">
+            <div class="calc-box-label">採点圏 横 (方向)</div>
+            <div id="outZoneHoriz" class="calc-box-val mono" style="font-size:13px;">-</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== Tab 2: 弾着入力 ==================== -->
+    <section id="viewShots" class="tab-view hidden">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">分隊一括設定</h2>
+          <span id="shotCountBadge" class="pill mono">0発計算済</span>
+        </div>
+        <div class="bulk-bar">
+          <select id="selectBulkSquad" class="input-cell input-compact font-bold" style="flex:1;min-width:170px;">
+            <option value="1">第1分隊</option>
+            <option value="2">第2分隊</option>
+            <option value="3">第3分隊</option>
+            <option value="4">第4分隊</option>
+            <option value="5">第5分隊</option>
+            <option value="6">第6分隊</option>
+            <option value="cycle">使用分隊で順振り (1→2→...)</option>
+          </select>
+          <button id="btnApplyBulkSquad" type="button" class="btn btn-accent">一括反映</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">弾着データ入力 (OP偏差ミル)</h2>
+          <span class="hint-text">右正・左負 / Enterで連続移動</span>
+        </div>
+        <div id="shotList" class="shot-list"></div>
+        <div class="grid-2" style="margin-top:10px;">
+          <button id="btnAddShot1" type="button" class="btn btn-primary btn-full">＋ 1行追加</button>
+          <button id="btnAddShot5" type="button" class="btn btn-light btn-full">＋ 5行追加</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== Tab 3: 弾着図 ==================== -->
+    <section id="viewChart" class="tab-view hidden">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">弾着図 (砲目線基準)</h2>
+          <button id="btnExportPng" type="button" class="btn btn-primary btn-sm">PNG保存</button>
+        </div>
+
+        <div id="scalePills" class="scale-pills" style="margin-bottom:8px;">
+          <button type="button" class="scale-pill" data-scale="auto">自動</button>
+          <button type="button" class="scale-pill" data-scale="50">±50m</button>
+          <button type="button" class="scale-pill" data-scale="100">±100m</button>
+          <button type="button" class="scale-pill" data-scale="200">±200m</button>
+          <button type="button" class="scale-pill" data-scale="300">±300m</button>
+          <button type="button" class="scale-pill" data-scale="500">±500m</button>
+        </div>
+
+        <div id="canvasBox" class="canvas-square">
+          <canvas id="impactCanvas"></canvas>
+        </div>
+      </div>
+
+      <!-- 凡例 ＆ MPIサマリー -->
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">凡例・弾着統計 (MPI)</h2>
+          <span id="chartPlotBadge" class="pill mono">0発</span>
+        </div>
+        <div id="squadLegend" class="legend-wrap" style="margin-bottom:10px;"></div>
+        <div class="grid-2">
+          <div class="calc-box">
+            <div class="calc-box-label">MPI 左右誤差</div>
+            <div id="statMpiX" class="calc-box-val mono">-</div>
+          </div>
+          <div class="calc-box">
+            <div class="calc-box-label">MPI 遠近誤差</div>
+            <div id="statMpiY" class="calc-box-val mono">-</div>
+          </div>
+          <div class="calc-box">
+            <div class="calc-box-label">MPI 座標 (E / N)</div>
+            <div id="statMpiEN" class="calc-box-val mono" style="font-size:12px;">-</div>
+          </div>
+          <div class="calc-box">
+            <div class="calc-box-label">採点圏内弾数</div>
+            <div id="statInZone" class="calc-box-val mono">-</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== Tab 4: 管理・マスタ ==================== -->
+    <section id="viewManage" class="tab-view hidden">
+      <!-- 状況タブ操作 -->
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">状況（シート）操作</h2>
+          <span id="manageActiveSitName" class="pill pill-dark">状況1</span>
+        </div>
+        <div class="grid-2">
+          <button id="btnAddSit" type="button" class="btn btn-primary btn-full">＋ 新規追加</button>
+          <button id="btnAddSitCoords" type="button" class="btn btn-accent btn-full">＋ 座標引継追加</button>
+          <button id="btnDupSit" type="button" class="btn btn-light btn-full">複製</button>
+          <button id="btnRenameSit" type="button" class="btn btn-light btn-full">名前変更</button>
+        </div>
+        <div style="margin-top:8px;">
+          <button id="btnDelSit" type="button" class="btn btn-danger-soft btn-full">この状況を削除</button>
+        </div>
+      </div>
+
+      <!-- 座標マスタ管理 -->
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">座標マスタ管理 (全状況共通)</h2>
+          <button id="btnAddMaster" type="button" class="btn btn-primary btn-sm">＋ 地点追加</button>
+        </div>
+        <div class="hint-text" style="margin-bottom:8px;">E/Nの4桁整数は自動で10倍補正されます。</div>
+        <div id="masterList" class="coord-list"></div>
+      </div>
+
+      <!-- データ入出力・印刷・全消去 -->
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">データ保存・読込・印刷</h2>
+        </div>
+        <div class="grid-2">
+          <button id="btnExportJson" type="button" class="btn btn-primary btn-full">JSON保存(全状況)</button>
+          <label class="btn btn-light btn-full">
+            <span>JSON読込</span>
+            <input id="inputImportJson" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+          <button id="btnPrintCurrent" type="button" class="btn btn-light btn-full">現在状況を印刷</button>
+          <button id="btnPrintAll" type="button" class="btn btn-light btn-full">全状況を一括印刷</button>
+        </div>
+        <div style="margin-top:10px;padding-top:10px;border-top:1px solid #f1f5f9;">
+          <button id="btnClearAll" type="button" class="btn btn-danger btn-full">全消去（サンプル含む全データ初期化）</button>
+        </div>
+      </div>
+
+      <!-- アプリ＆PWA更新管理 -->
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">アプリ・PWA更新</h2>
+          <span id="pwaVersionText" class="pill mono">v1.0.0</span>
+        </div>
+        <div id="pwaStatusText" class="hint-text" style="margin-bottom:10px;">
+          状態を確認中...
+        </div>
+        <div class="grid-2">
+          <button id="btnCheckUpdate" type="button" class="btn btn-accent btn-full">更新を確認</button>
+          <button id="btnClearCache" type="button" class="btn btn-light btn-full">キャッシュクリア再読込</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================================
+       固定ボトムナビゲーション（4タブ）
+       ========================================================================= -->
+  <nav class="bottom-nav no-print" aria-label="メインナビゲーション">
+    <div class="bottom-nav-inner">
+      <button type="button" class="nav-btn active" data-tab="coords">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
+        <span>座標・諸元</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="shots">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="15" y2="16"/></svg>
+        <span>弾着入力</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="chart">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="3" y1="12" x2="21" y2="12"/><circle cx="12" cy="12" r="2"/></svg>
+        <span>弾着図</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="manage">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+        <span>管理・マスタ</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 印刷専用コンテナ -->
+  <div id="printArea"></div>
+
+  <!-- 確認モーダル -->
+  <div id="confirmModal" class="modal-backdrop hidden no-print">
+    <div class="modal-panel">
+      <h3 id="modalTitle" class="modal-title">確認</h3>
+      <p id="modalMsg" class="modal-msg"></p>
+      <div class="modal-actions">
+        <button id="modalCancel" type="button" class="btn btn-light">キャンセル</button>
+        <button id="modalOk" type="button" class="btn btn-danger">実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 状況名変更モーダル -->
+  <div id="renameModal" class="modal-backdrop hidden no-print">
+    <div class="modal-panel">
+      <h3 class="modal-title">状況名の変更</h3>
+      <input id="renameInput" type="text" class="input-cell font-bold" placeholder="状況2" />
+      <div class="modal-actions">
+        <button id="renameCancel" type="button" class="btn btn-light">キャンセル</button>
+        <button id="renameOk" type="button" class="btn btn-primary">変更する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toastBox" class="toast-box no-print"></div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 迫撃砲 射撃記録・弾着図（モバイルファースト・オフラインPWA）
+     * =========================================================================
+     */
+    const APP_VERSION = 'v1.0.0';
+    const STORAGE_KEY = 'mortar_fire_record_mobile_pwa_v1';
+    const INITIAL_SHOTS = 12;
+
+    const SQUAD_COLORS = {
+      1: { fill: '#dc2626', stroke: '#ffffff', name: '第1' },
+      2: { fill: '#2563eb', stroke: '#ffffff', name: '第2' },
+      3: { fill: '#eab308', stroke: '#713f12', name: '第3' },
+      4: { fill: '#16a34a', stroke: '#ffffff', name: '第4' },
+      5: { fill: '#92400e', stroke: '#ffffff', name: '第5' },
+      6: { fill: '#7c3aed', stroke: '#ffffff', name: '第6' }
+    };
+
+    const COORD_DEFS = [
+      { key: 'gun1',   label: '砲1',  type: 'gun', gunIndex: 1 },
+      { key: 'gun2',   label: '砲2',  type: 'gun', gunIndex: 2 },
+      { key: 'gun3',   label: '砲3',  type: 'gun', gunIndex: 3 },
+      { key: 'gun4',   label: '砲4',  type: 'gun', gunIndex: 4 },
+      { key: 'gun5',   label: '砲5',  type: 'gun', gunIndex: 5 },
+      { key: 'gun6',   label: '砲6',  type: 'gun', gunIndex: 6 },
+      { key: 'target', label: '目標', type: 'target' },
+      { key: 'fo',     label: 'FO',   type: 'fo' },
+      { key: 'op1',    label: 'OP1',  type: 'op' },
+      { key: 'op2',    label: 'OP2',  type: 'op' },
+      { key: 'op3',    label: 'OP3',  type: 'op' }
+    ];
+
+    const SHOT_NAV_COLS = ['op1', 'op2', 'op3'];
+
+    let activeBottomTab = 'coords';
+    let swRegistration = null;
+    let swReloading = false;
+    let activeCalcCache = null;
+
+    /* -------------------------------------------------------------------------
+       1. データモデル・初期化・永続化
+       ------------------------------------------------------------------------- */
+    function createEmptyCoords() {
+      const obj = {};
+      COORD_DEFS.forEach((d) => { obj[d.key] = { name: '', e: '', n: '', h: '' }; });
+      return obj;
+    }
+
+    function createEmptyShots(count = INITIAL_SHOTS) {
+      return Array.from({ length: count }, (_, i) => ({
+        num: i + 1, squad: '第1', op1: '', op2: '', op3: ''
+      }));
+    }
+
+    function createEmptySituation(tabName = '状況1', inherited = null) {
+      return {
+        id: 'sit_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        tabName,
+        info: {
+          title:      inherited ? (inherited.title || '') : '',
+          date:       inherited ? (inherited.date || '') : '',
+          weather:    inherited ? (inherited.weather || '') : '',
+          place:      inherited ? (inherited.place || '') : '',
+          situation:  tabName,
+          squadCount: inherited && inherited.squadCount ? Number(inherited.squadCount) : 2,
+          baseGun:    inherited && inherited.baseGun ? Number(inherited.baseGun) : 1
+        },
+        coords: createEmptyCoords(),
+        specs: { charge: '', per: '', ped: '', scoringZone: '2PER(D)', gunInterval: '' },
+        shots: createEmptyShots(INITIAL_SHOTS)
+      };
+    }
+
+    /** 初回起動時のみ投入するサンプルデータ */
+    function createInitialSampleState() {
+      const masters = [
+        { id: 'm1', name: '砲位置A',   e: 3172.73, n: 4955.40, h: 735.05 },
+        { id: 'm2', name: '砲位置B',   e: 3210.00, n: 4968.00, h: 736.20 },
+        { id: 'm3', name: '目標位置A', e: 2014.88, n: 8291.10, h: 973.01 },
+        { id: 'm4', name: 'FO位置A',   e: 4328.00, n: 6014.00, h: 713.00 },
+        { id: 'm5', name: 'OP位置A',   e: 4328.00, n: 6014.00, h: 713.00 },
+        { id: 'm6', name: 'OP位置B',   e: 1921.33, n: 4656.46, h: 835.18 }
+      ];
+
+      const sit1 = createEmptySituation('状況1');
+      sit1.info = {
+        title: '実弾射撃訓練',
+        date: new Date().toLocaleDateString('ja-JP'),
+        weather: '晴・微風',
+        place: '演習場',
+        situation: '状況1',
+        squadCount: 2,
+        baseGun: 1
+      };
+      sit1.coords.gun1   = { name: '砲位置A',   e: 3172.73, n: 4955.40, h: 735.05 };
+      sit1.coords.gun2   = { name: '砲位置B',   e: 3210.00, n: 4968.00, h: 736.20 };
+      sit1.coords.target = { name: '目標位置A', e: 2014.88, n: 8291.10, h: 973.01 };
+      sit1.coords.fo     = { name: 'FO位置A',   e: 4328.00, n: 6014.00, h: 713.00 };
+      sit1.coords.op1    = { name: 'OP位置A',   e: 4328.00, n: 6014.00, h: 713.00 };
+      sit1.coords.op2    = { name: 'OP位置B',   e: 1921.33, n: 4656.46, h: 835.18 };
+      sit1.specs = { charge: '5', per: 20, ped: 10, scoringZone: '2PER(D)', gunInterval: 40 };
+
+      const sampleShots = [
+        { squad: '第1', op1: '-14', op2: '-6',  op3: '' },
+        { squad: '第2', op1: '-6',  op2: '-12', op3: '' },
+        { squad: '第1', op1: '5',   op2: '4',   op3: '' },
+        { squad: '第2', op1: '9',   op2: '10',  op3: '' },
+        { squad: '第1', op1: '-3',  op2: '2',   op3: '' },
+        { squad: '第2', op1: '2',   op2: '-3',  op3: '' }
+      ];
+      sampleShots.forEach((s, i) => { sit1.shots[i] = { num: i + 1, ...s }; });
+
+      return {
+        version: APP_VERSION,
+        activeIndex: 0,
+        scaleMode: 'auto',
+        masters,
+        situations: [sit1]
+      };
+    }
+
+    function createEmptyAppState() {
+      return {
+        version: APP_VERSION,
+        activeIndex: 0,
+        scaleMode: 'auto',
+        masters: [],
+        situations: [createEmptySituation('状況1')]
+      };
+    }
+
+    function normalizeSituation(raw, idx = 0) {
+      const tabName = (raw && (raw.tabName || (raw.info && raw.info.situation))) || `状況${idx + 1}`;
+      const sit = createEmptySituation(tabName);
+      const rInfo = (raw && raw.info) || {};
+      sit.id = (raw && raw.id) || sit.id;
+      sit.tabName = tabName;
+      sit.info = {
+        title:      rInfo.title !== undefined ? String(rInfo.title) : '',
+        date:       rInfo.date !== undefined ? String(rInfo.date) : '',
+        weather:    rInfo.weather !== undefined ? String(rInfo.weather) : '',
+        place:      rInfo.place !== undefined ? String(rInfo.place) : '',
+        situation:  tabName,
+        squadCount: Math.min(6, Math.max(1, Number(rInfo.squadCount) || 2)),
+        baseGun:    Math.min(6, Math.max(1, Number(rInfo.baseGun) || 1))
+      };
+      if (sit.info.baseGun > sit.info.squadCount) sit.info.baseGun = 1;
+
+      const rCoords = (raw && raw.coords) || {};
+      COORD_DEFS.forEach((d) => {
+        const c = rCoords[d.key] || {};
+        sit.coords[d.key] = {
+          name: c.name !== undefined ? String(c.name) : '',
+          e: c.e !== undefined ? c.e : '',
+          n: c.n !== undefined ? c.n : '',
+          h: c.h !== undefined ? c.h : ''
+        };
+      });
+
+      const rSpecs = (raw && raw.specs) || {};
+      sit.specs = {
+        charge: rSpecs.charge !== undefined ? String(rSpecs.charge) : '',
+        per: rSpecs.per !== undefined ? rSpecs.per : '',
+        ped: rSpecs.ped !== undefined ? rSpecs.ped : '',
+        scoringZone: rSpecs.scoringZone === '4PER(D)' ? '4PER(D)' : '2PER(D)',
+        gunInterval: rSpecs.gunInterval !== undefined ? rSpecs.gunInterval : ''
+      };
+
+      if (raw && Array.isArray(raw.shots) && raw.shots.length > 0) {
+        sit.shots = raw.shots.map((s, i) => ({
+          num: i + 1,
+          squad: s.squad || '第1',
+          op1: s.op1 !== undefined ? String(s.op1) : '',
+          op2: s.op2 !== undefined ? String(s.op2) : '',
+          op3: s.op3 !== undefined ? String(s.op3) : ''
+        }));
+      }
+      return sit;
+    }
+
+    function normalizeAppState(parsed) {
+      if (!parsed || typeof parsed !== 'object') return createEmptyAppState();
+      let situations = [];
+      if (Array.isArray(parsed.situations) && parsed.situations.length > 0) {
+        situations = parsed.situations.map((s, i) => normalizeSituation(s, i));
+      } else if (parsed.coords && parsed.shots) {
+        situations = [normalizeSituation(parsed, 0)];
+      } else {
+        situations = [createEmptySituation('状況1')];
+      }
+
+      const rawMasters = Array.isArray(parsed.masters)
+        ? parsed.masters
+        : (Array.isArray(parsed.master) ? parsed.master : []);
+      const masters = rawMasters.map((m, i) => ({
+        id: m.id || ('m_' + i + '_' + Date.now()),
+        name: m.name !== undefined ? String(m.name) : '',
+        e: m.e !== undefined ? m.e : '',
+        n: m.n !== undefined ? m.n : '',
+        h: m.h !== undefined ? m.h : ''
+      }));
+
+      return {
+        version: APP_VERSION,
+        activeIndex: Math.min(situations.length - 1, Math.max(0, Number(parsed.activeIndex) || 0)),
+        scaleMode: parsed.scaleMode || (parsed.settings && parsed.settings.scaleMode) || 'auto',
+        masters,
+        situations
+      };
+    }
+
+    let state = (() => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const init = createInitialSampleState();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(init));
+          return init;
+        }
+        return normalizeAppState(JSON.parse(raw));
+      } catch (e) {
+        return createInitialSampleState();
+      }
+    })();
+
+    function getCurrentSit() {
+      if (!state.situations.length) state.situations = [createEmptySituation('状況1')];
+      if (state.activeIndex < 0 || state.activeIndex >= state.situations.length) state.activeIndex = 0;
+      return state.situations[state.activeIndex];
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('ローカル保存に失敗しました', 'error');
+      }
+    }
+
+    /* -------------------------------------------------------------------------
+       2. 数値正規化・常時4桁座標自動補正
+       ------------------------------------------------------------------------- */
+    function normalizeNumStr(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/[０-９]/g, (s) => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
+        .replace(/[－−ー―‐–—]/g, '-')
+        .replace(/[＋]/g, '+')
+        .replace(/[．。]/g, '.')
+        .replace(/[\s\u3000]+/g, '');
+    }
+
+    /** 4桁整数（例: 3172, 0495）を常時10倍自動補正 */
+    function parseCoordVal(raw) {
+      const norm = normalizeNumStr(raw);
+      if (norm === '') return '';
+      if (/^\d{4}$/.test(norm)) return Number(norm) * 10;
+      const num = Number(norm);
+      return Number.isFinite(num) ? num : '';
+    }
+
+    function fmtCoord(v) {
+      if (v === '' || v === null || v === undefined || !Number.isFinite(Number(v))) return '';
+      const num = Number(v);
+      const sign = num < 0 ? '-' : '';
+      const [intPart, decPart] = Math.abs(num).toFixed(2).split('.');
+      return `${sign}${intPart.padStart(5, '0')}.${decPart}`;
+    }
+
+    function fmtElev(v) {
+      if (v === '' || v === null || v === undefined || !Number.isFinite(Number(v))) return '';
+      return Number(v).toFixed(2);
+    }
+
+    function fmtMil4(v) {
+      if (v === null || v === undefined || !Number.isFinite(v)) return '-';
+      const r = Math.round(v) % 6400;
+      return String(r < 0 ? r + 6400 : r).padStart(4, '0');
+    }
+
+    function hasCoord(c) {
+      return c && c.e !== '' && c.n !== '' && Number.isFinite(Number(c.e)) && Number.isFinite(Number(c.n));
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    /* -------------------------------------------------------------------------
+       3. 測量・交会法・回転計算エンジン
+       ------------------------------------------------------------------------- */
+    function calcDist(e1, n1, e2, n2) {
+      return Math.hypot(e2 - e1, n2 - n1);
+    }
+
+    function calcAzMil(e1, n1, e2, n2) {
+      const dE = e2 - e1;
+      const dN = n2 - n1;
+      if (dE === 0 && dN === 0) return 0;
+      let mil = (Math.atan2(dE, dN) * 3200) / Math.PI;
+      if (mil < 0) mil += 6400;
+      if (mil >= 6400) mil -= 6400;
+      return mil;
+    }
+
+    function calcIntersection(e1, n1, az1, e2, n2, az2) {
+      const r1 = (az1 * Math.PI) / 3200;
+      const r2 = (az2 * Math.PI) / 3200;
+      const A1 = -Math.cos(r1), B1 = Math.sin(r1), C1 = A1 * e1 + B1 * n1;
+      const A2 = -Math.cos(r2), B2 = Math.sin(r2), C2 = A2 * e2 + B2 * n2;
+      const det = A1 * B2 - A2 * B1;
+
+      let cross = Math.abs(az1 - az2) % 6400;
+      if (cross > 3200) cross = 6400 - cross;
+      if (Math.abs(det) < 0.001 || cross < 15 || cross > 3185) {
+        return { e: null, n: null, cross, warning: `交会不可 (${Math.round(cross)}ミル)` };
+      }
+      return {
+        e: Math.round(((C1 * B2 - C2 * B1) / det) * 100) / 100,
+        n: Math.round(((A1 * C2 - A2 * C1) / det) * 100) / 100,
+        cross,
+        warning: (cross < 150 || cross > 3050) ? `交会角狭小 (${Math.round(cross)}ミル)` : null
+      };
+    }
+
+    function rotateGunLine(e, n, te, tn, mtAz) {
+      const dE = e - te, dN = n - tn;
+      const a = (mtAz * Math.PI) / 3200;
+      return {
+        x: dE * Math.cos(a) - dN * Math.sin(a),
+        y: dE * Math.sin(a) + dN * Math.cos(a)
+      };
+    }
+
+    function computeSituation(sit) {
+      const t = sit.coords.target;
+      const tValid = hasCoord(t);
+      const te = tValid ? Number(t.e) : null;
+      const tn = tValid ? Number(t.n) : null;
+
+      const azMap = {}, rnMap = {};
+      COORD_DEFS.forEach((d) => {
+        if (d.type === 'target') return;
+        const c = sit.coords[d.key];
+        if (tValid && hasCoord(c)) {
+          azMap[d.key] = calcAzMil(Number(c.e), Number(c.n), te, tn);
+          rnMap[d.key] = calcDist(Number(c.e), Number(c.n), te, tn);
+        }
+      });
+
+      const baseKey = `gun${Number(sit.info.baseGun) || 1}`;
+      const mtAz = azMap[baseKey] ?? null;
+      const mtRn = rnMap[baseKey] ?? null;
+      const otAz = azMap.fo ?? null;
+      const otRn = rnMap.fo ?? null;
+
+      let angleT = null, qper = null, dirRatio = null, gunIntMil = null;
+      if (mtAz !== null && otAz !== null && mtRn > 0 && otRn > 0) {
+        angleT = Math.abs(otAz - mtAz);
+        if (angleT > 3200) angleT = 6400 - angleT;
+        qper = (angleT / 100) * (mtRn / otRn);
+        dirRatio = otRn / mtRn;
+        gunIntMil = ((Number(sit.specs.gunInterval) || 0) / (otRn / 1000)) * ((1600 - angleT) / 1600);
+      }
+
+      const distKm = mtRn !== null ? mtRn / 1000 : null;
+      const mult = sit.specs.scoringZone === '4PER(D)' ? 4 : 2;
+      const perV = sit.specs.per !== '' && Number.isFinite(Number(sit.specs.per)) ? Number(sit.specs.per) : null;
+      const pedV = sit.specs.ped !== '' && Number.isFinite(Number(sit.specs.ped)) ? Number(sit.specs.ped) : null;
+      const zoneVert  = (distKm !== null && perV !== null && perV >= 0) ? mult * perV * 1.5 + (distKm * 2) : null;
+      const zoneHoriz = (distKm !== null && pedV !== null && pedV >= 0) ? mult * pedV * 1.5 + (distKm * 2) : null;
+
+      const op1Ok = hasCoord(sit.coords.op1) && azMap.op1 !== undefined;
+      const op2Ok = hasCoord(sit.coords.op2) && azMap.op2 !== undefined;
+      const op3Ok = hasCoord(sit.coords.op3) && azMap.op3 !== undefined;
+
+      const parseMil = (v) => {
+        const n = normalizeNumStr(v);
+        if (n === '' || n === '-' || n === '+' || n === '.') return null;
+        const num = Number(n);
+        return Number.isFinite(num) ? num : null;
+      };
+
+      const shotResults = sit.shots.map((s, idx) => {
+        const d1 = parseMil(s.op1), d2 = parseMil(s.op2), d3 = parseMil(s.op3);
+        let res = null;
+        if (d1 !== null && d2 !== null && op1Ok && op2Ok) {
+          res = calcIntersection(Number(sit.coords.op1.e), Number(sit.coords.op1.n), azMap.op1 + d1,
+                                 Number(sit.coords.op2.e), Number(sit.coords.op2.n), azMap.op2 + d2);
+        } else if (d1 !== null && d3 !== null && op1Ok && op3Ok) {
+          res = calcIntersection(Number(sit.coords.op1.e), Number(sit.coords.op1.n), azMap.op1 + d1,
+                                 Number(sit.coords.op3.e), Number(sit.coords.op3.n), azMap.op3 + d3);
+        } else if (d2 !== null && d3 !== null && op2Ok && op3Ok) {
+          res = calcIntersection(Number(sit.coords.op2.e), Number(sit.coords.op2.n), azMap.op2 + d2,
+                                 Number(sit.coords.op3.e), Number(sit.coords.op3.n), azMap.op3 + d3);
+        }
+        const squadIndex = Math.min(6, Math.max(1, Number(String(s.squad).replace('第', '')) || 1));
+        if (res && res.e !== null && res.n !== null) {
+          const rot = (tValid && mtAz !== null) ? rotateGunLine(res.e, res.n, te, tn, mtAz) : null;
+          return { idx, num: idx + 1, squadIndex, valid: true, e: res.e, n: res.n, xRot: rot ? rot.x : null, yRot: rot ? rot.y : null, warning: res.warning };
+        }
+        if (res && res.warning) return { idx, num: idx + 1, squadIndex, valid: false, error: true, warning: res.warning };
+        return { idx, num: idx + 1, squadIndex, valid: false, error: false };
+      });
+
+      const validPlots = shotResults.filter((r) => r.valid && r.xRot !== null && r.yRot !== null);
+      let mpi = null, inZoneCount = null;
+      if (validPlots.length > 0) {
+        mpi = {
+          x: validPlots.reduce((a, p) => a + p.xRot, 0) / validPlots.length,
+          y: validPlots.reduce((a, p) => a + p.yRot, 0) / validPlots.length,
+          e: validPlots.reduce((a, p) => a + p.e, 0) / validPlots.length,
+          n: validPlots.reduce((a, p) => a + p.n, 0) / validPlots.length
+        };
+        if (zoneVert && zoneHoriz) {
+          inZoneCount = validPlots.filter((p) => Math.abs(p.xRot) <= zoneHoriz / 2 && Math.abs(p.yRot) <= zoneVert / 2).length;
+        }
+      }
+
+      return { azMap, rnMap, mtAz, mtRn, otAz, otRn, angleT, qper, dirRatio, gunIntMil, zoneVert, zoneHoriz, shotResults, validPlots, mpi, inZoneCount };
+    }
+
+    /* -------------------------------------------------------------------------
+       4. UI描画（状況タブ・座標カード・弾着カード・マスタ）
+       ------------------------------------------------------------------------- */
+    function renderSituationTabs() {
+      const strip = document.getElementById('sitTabStrip');
+      strip.innerHTML = '';
+      state.situations.forEach((sit, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = idx === state.activeIndex ? 'sit-tab active' : 'sit-tab';
+        btn.textContent = sit.tabName || `状況${idx + 1}`;
+        btn.addEventListener('click', () => {
+          if (state.activeIndex !== idx) {
+            state.activeIndex = idx;
+            saveState();
+            fullRender();
+          }
+        });
+        strip.appendChild(btn);
+      });
+      document.getElementById('sitCountBadge').textContent = `状況 ${state.activeIndex + 1} / ${state.situations.length}`;
+      document.getElementById('manageActiveSitName').textContent = getCurrentSit().tabName;
+      document.getElementById('btnDelSit').disabled = state.situations.length <= 1;
+    }
+
+    function renderBaseGunSelect() {
+      const sit = getCurrentSit();
+      const sel = document.getElementById('selectBaseGun');
+      const count = Number(sit.info.squadCount) || 2;
+      if (sit.info.baseGun > count) sit.info.baseGun = 1;
+      sel.innerHTML = '';
+      for (let i = 1; i <= count; i++) {
+        const opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = `砲${i}`;
+        if (i === Number(sit.info.baseGun)) opt.selected = true;
+        sel.appendChild(opt);
+      }
+    }
+
+    function buildMasterOptionsHtml() {
+      return '<option value="">マスタ呼出...</option>' +
+        state.masters.filter((m) => m.name).map((m) => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
+    }
+
+    function renderCoordCards() {
+      const sit = getCurrentSit();
+      const list = document.getElementById('coordList');
+      list.innerHTML = '';
+      const squadCount = Number(sit.info.squadCount) || 2;
+      const baseGun = Number(sit.info.baseGun) || 1;
+      const masterOpts = buildMasterOptionsHtml();
+
+      COORD_DEFS.forEach((d) => {
+        if (d.type === 'gun' && d.gunIndex > squadCount) return;
+        const c = sit.coords[d.key] || { name: '', e: '', n: '', h: '' };
+        const isBase = d.type === 'gun' && d.gunIndex === baseGun;
+        let dotHtml = '';
+        if (d.type === 'gun') {
+          const sc = SQUAD_COLORS[d.gunIndex];
+          dotHtml = `<span class="color-dot" style="background:${sc.fill};border:1.5px solid ${sc.stroke === '#ffffff' ? '#cbd5e1' : sc.stroke};"></span>`;
+        }
+
+        const item = document.createElement('div');
+        item.className = isBase ? 'coord-item is-base' : 'coord-item';
+        item.innerHTML = `
+          <div class="coord-item-head">
+            <div class="coord-label">${dotHtml}<span>${d.label}</span>${isBase ? '<span class="pill pill-dark" style="font-size:10px;">基準砲</span>' : ''}</div>
+            <div class="coord-metrics mono">
+              <span>方位:<strong id="az_${d.key}">-</strong></span>
+              <span>距離:<strong id="rn_${d.key}">-</strong>m</span>
+            </div>
+          </div>
+          <div class="grid-2">
+            <select data-coord-key="${d.key}" class="coord-master-sel input-cell input-compact">${masterOpts}</select>
+            <input type="text" data-coord-key="${d.key}" value="${esc(c.name)}" placeholder="地点名" class="coord-name input-cell input-compact" />
+          </div>
+          <div class="grid-3">
+            <div>
+              <label class="field-label">E座標</label>
+              <input type="text" inputmode="decimal" autocomplete="off" data-coord-key="${d.key}" data-field="e" value="${fmtCoord(c.e)}" placeholder="00000.00" class="coord-num input-cell input-compact text-right mono" />
+            </div>
+            <div>
+              <label class="field-label">N座標</label>
+              <input type="text" inputmode="decimal" autocomplete="off" data-coord-key="${d.key}" data-field="n" value="${fmtCoord(c.n)}" placeholder="00000.00" class="coord-num input-cell input-compact text-right mono" />
+            </div>
+            <div>
+              <label class="field-label">標高(H)</label>
+              <input type="text" inputmode="decimal" autocomplete="off" data-coord-key="${d.key}" data-field="h" value="${fmtElev(c.h)}" placeholder="0.00" class="coord-elev input-cell input-compact text-right mono" />
+            </div>
+          </div>
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    function createShotCardEl(s, idx) {
+      const sqNum = Math.min(6, Math.max(1, Number(String(s.squad).replace('第', '')) || 1));
+      const sc = SQUAD_COLORS[sqNum];
+      let opts = '';
+      for (let i = 1; i <= 6; i++) opts += `<option value="第${i}" ${s.squad === `第${i}` ? 'selected' : ''}>第${i}分隊</option>`;
+      const negCls = (v) => (v !== '' && Number.isFinite(Number(v)) && Number(v) < 0 ? 'text-neg' : '');
+
+      const card = document.createElement('div');
+      card.className = 'shot-card';
+      card.dataset.rowIdx = String(idx);
+      card.innerHTML = `
+        <div class="shot-card-top">
+          <div style="display:flex;align-items:center;gap:8px;flex:1;">
+            <span class="shot-num mono">${idx + 1}</span>
+            <span id="sqDot_${idx}" class="color-dot" style="background:${sc.fill};border:1.5px solid ${sc.stroke === '#ffffff' ? '#cbd5e1' : sc.stroke};"></span>
+            <select data-shot-idx="${idx}" class="shot-squad input-cell input-compact font-bold" style="max-width:130px;">${opts}</select>
+          </div>
+          <span id="shotStatus_${idx}"></span>
+        </div>
+        <div class="grid-3">
+          <div>
+            <label class="field-label">OP1(ミル)</label>
+            <input type="text" inputmode="text" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+              data-row-idx="${idx}" data-col-key="op1" data-shot-idx="${idx}" data-field="op1"
+              value="${esc(s.op1)}" placeholder="0" class="shot-mil input-cell input-compact text-right mono ${negCls(s.op1)}" />
+          </div>
+          <div>
+            <label class="field-label">OP2(ミル)</label>
+            <input type="text" inputmode="text" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+              data-row-idx="${idx}" data-col-key="op2" data-shot-idx="${idx}" data-field="op2"
+              value="${esc(s.op2)}" placeholder="0" class="shot-mil input-cell input-compact text-right mono ${negCls(s.op2)}" />
+          </div>
+          <div>
+            <label class="field-label">OP3(ミル)</label>
+            <input type="text" inputmode="text" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+              data-row-idx="${idx}" data-col-key="op3" data-shot-idx="${idx}" data-field="op3"
+              value="${esc(s.op3)}" placeholder="0" class="shot-mil input-cell input-compact text-right mono ${negCls(s.op3)}" />
+          </div>
+        </div>
+        <div class="shot-result-bar mono">
+          <span id="shotEN_${idx}">座標: -</span>
+          <span id="shotOff_${idx}">砲目誤差: -</span>
+        </div>
+      `;
+      return card;
+    }
+
+    function renderShotCards() {
+      const sit = getCurrentSit();
+      const list = document.getElementById('shotList');
+      list.innerHTML = '';
+      sit.shots.forEach((s, idx) => list.appendChild(createShotCardEl(s, idx)));
+    }
+
+    function appendShotRows(count = 1) {
+      const sit = getCurrentSit();
+      const list = document.getElementById('shotList');
+      let firstNewIdx = sit.shots.length;
+      for (let i = 0; i < count; i++) {
+        const idx = sit.shots.length;
+        const prevSq = idx > 0 ? sit.shots[idx - 1].squad : '第1';
+        const shot = { num: idx + 1, squad: prevSq, op1: '', op2: '', op3: '' };
+        sit.shots.push(shot);
+        list.appendChild(createShotCardEl(shot, idx));
+      }
+      saveState();
+      return firstNewIdx;
+    }
+
+    function renderMasterList() {
+      const list = document.getElementById('masterList');
+      list.innerHTML = '';
+      if (!state.masters.length) {
+        list.innerHTML = '<div class="hint-text text-center" style="padding:14px;">登録地点はありません。「＋ 地点追加」から登録できます。</div>';
+        return;
+      }
+      state.masters.forEach((m, idx) => {
+        const div = document.createElement('div');
+        div.className = 'coord-item';
+        div.innerHTML = `
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input type="text" data-m-idx="${idx}" data-field="name" value="${esc(m.name)}" placeholder="地点名" class="master-name input-cell input-compact font-bold" />
+            <button type="button" data-del-m="${idx}" class="btn btn-danger-soft btn-sm btn-del-master">削除</button>
+          </div>
+          <div class="grid-3">
+            <div>
+              <label class="field-label">E座標</label>
+              <input type="text" inputmode="decimal" autocomplete="off" data-m-idx="${idx}" data-field="e" value="${fmtCoord(m.e)}" placeholder="00000.00" class="master-coord input-cell input-compact text-right mono" />
+            </div>
+            <div>
+              <label class="field-label">N座標</label>
+              <input type="text" inputmode="decimal" autocomplete="off" data-m-idx="${idx}" data-field="n" value="${fmtCoord(m.n)}" placeholder="00000.00" class="master-coord input-cell input-compact text-right mono" />
+            </div>
+            <div>
+              <label class="field-label">標高(H)</label>
+              <input type="text" inputmode="decimal" autocomplete="off" data-m-idx="${idx}" data-field="h" value="${fmtElev(m.h)}" placeholder="0.00" class="master-elev input-cell input-compact text-right mono" />
+            </div>
+          </div>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    function renderLegend() {
+      const sit = getCurrentSit();
+      const box = document.getElementById('squadLegend');
+      box.innerHTML = '';
+      const shown = new Set();
+      for (let i = 1; i <= (Number(sit.info.squadCount) || 2); i++) shown.add(i);
+      sit.shots.forEach((s) => {
+        if (s.op1 || s.op2 || s.op3) shown.add(Math.min(6, Math.max(1, Number(String(s.squad).replace('第', '')) || 1)));
+      });
+      Array.from(shown).sort((a, b) => a - b).forEach((i) => {
+        const sc = SQUAD_COLORS[i];
+        const span = document.createElement('span');
+        span.className = 'legend-item';
+        span.innerHTML = `<span class="color-dot" style="background:${sc.fill};border:1.5px solid ${sc.stroke === '#ffffff' ? '#cbd5e1' : sc.stroke};"></span>${sc.name}分隊`;
+        box.appendChild(span);
+      });
+      box.insertAdjacentHTML('beforeend', `
+        <span class="legend-item">◎目標</span>
+        <span class="legend-item">◇MPI</span>
+        <span class="legend-item">□採点圏</span>
+        <span class="legend-item">↑砲目線</span>
+        <span class="legend-item">┄観目線＋遠近境界</span>
+      `);
+    }
+
+    /* -------------------------------------------------------------------------
+       5. 再計算・部分DOM更新（入力フォーカスを壊さない）
+       ------------------------------------------------------------------------- */
+    function recalculateAll() {
+      const sit = getCurrentSit();
+      const calc = computeSituation(sit);
+      activeCalcCache = calc;
+
+      COORD_DEFS.forEach((d) => {
+        const azEl = document.getElementById(`az_${d.key}`);
+        const rnEl = document.getElementById(`rn_${d.key}`);
+        if (!azEl || !rnEl) return;
+        if (d.type === 'target') {
+          azEl.textContent = '基準点';
+          rnEl.textContent = '0';
+        } else if (calc.azMap[d.key] !== undefined) {
+          azEl.textContent = fmtMil4(calc.azMap[d.key]);
+          rnEl.textContent = Math.round(calc.rnMap[d.key]).toLocaleString('ja-JP');
+        } else {
+          azEl.textContent = '-';
+          rnEl.textContent = '-';
+        }
+      });
+
+      document.getElementById('specBaseGunLabel').textContent = `基準: 砲${sit.info.baseGun}`;
+      document.getElementById('outMtAz').textContent = calc.mtAz !== null ? fmtMil4(calc.mtAz) : '-';
+      document.getElementById('outMtRn').textContent = calc.mtRn !== null ? Math.round(calc.mtRn).toLocaleString('ja-JP') : '-';
+      document.getElementById('outAngleT').textContent = calc.angleT !== null ? Math.round(calc.angleT) : '-';
+      document.getElementById('outQPER').textContent = calc.qper !== null ? calc.qper.toFixed(2) : '-';
+      document.getElementById('outDirRatio').textContent = calc.dirRatio !== null ? calc.dirRatio.toFixed(2) : '-';
+      document.getElementById('outGunIntMil').textContent = calc.gunIntMil !== null ? calc.gunIntMil.toFixed(2) : '-';
+      document.getElementById('outZoneVert').textContent = calc.zoneVert !== null ? `${calc.zoneVert.toFixed(1)}m (±${(calc.zoneVert / 2).toFixed(1)})` : '-';
+      document.getElementById('outZoneHoriz').textContent = calc.zoneHoriz !== null ? `${calc.zoneHoriz.toFixed(1)}m (±${(calc.zoneHoriz / 2).toFixed(1)})` : '-';
+
+      calc.shotResults.forEach((r) => {
+        const enEl = document.getElementById(`shotEN_${r.idx}`);
+        const offEl = document.getElementById(`shotOff_${r.idx}`);
+        const stEl = document.getElementById(`shotStatus_${r.idx}`);
+        if (!enEl || !offEl || !stEl) return;
+
+        if (r.valid) {
+          enEl.textContent = `E:${fmtCoord(r.e)} N:${fmtCoord(r.n)}`;
+          offEl.textContent = r.xRot !== null
+            ? `${r.xRot >= 0 ? '右' : '左'}${Math.abs(r.xRot).toFixed(1)}m / ${r.yRot >= 0 ? '遠' : '近'}${Math.abs(r.yRot).toFixed(1)}m`
+            : '砲目誤差: -';
+          stEl.innerHTML = r.warning
+            ? `<span class="status-badge status-warn" title="${esc(r.warning)}">!</span>`
+            : `<span class="status-badge status-ok">✓</span>`;
+        } else if (r.error) {
+          enEl.textContent = r.warning || '交会不可';
+          offEl.textContent = '-';
+          stEl.innerHTML = '<span class="status-badge status-err">×</span>';
+        } else {
+          enEl.textContent = '座標: -';
+          offEl.textContent = '砲目誤差: -';
+          stEl.innerHTML = '';
+        }
+      });
+
+      document.getElementById('shotCountBadge').textContent = `${calc.validPlots.length}発計算済`;
+      document.getElementById('chartPlotBadge').textContent = `${calc.validPlots.length}発`;
+
+      if (calc.mpi) {
+        document.getElementById('statMpiX').textContent = `${calc.mpi.x >= 0 ? '右' : '左'} ${Math.abs(calc.mpi.x).toFixed(1)}m`;
+        document.getElementById('statMpiY').textContent = `${calc.mpi.y >= 0 ? '遠' : '近'} ${Math.abs(calc.mpi.y).toFixed(1)}m`;
+        document.getElementById('statMpiEN').textContent = `${fmtCoord(calc.mpi.e)} / ${fmtCoord(calc.mpi.n)}`;
+        document.getElementById('statInZone').textContent = calc.inZoneCount !== null
+          ? `${calc.inZoneCount} / ${calc.validPlots.length} 発 (${Math.round((calc.inZoneCount / calc.validPlots.length) * 100)}%)`
+          : '-';
+      } else {
+        document.getElementById('statMpiX').textContent = '-';
+        document.getElementById('statMpiY').textContent = '-';
+        document.getElementById('statMpiEN').textContent = '-';
+        document.getElementById('statInZone').textContent = '-';
+      }
+
+      if (activeBottomTab === 'chart') drawActiveChart();
+    }
+
+    /* -------------------------------------------------------------------------
+       6. Canvas 弾着図描画（砲目線基準・観目線＋直交遠近境界線）
+       ------------------------------------------------------------------------- */
+    function drawActiveChart() {
+      const box = document.getElementById('canvasBox');
+      const cvs = document.getElementById('impactCanvas');
+      if (!box || !cvs) return;
+      const rect = box.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) return;
+      const sit = getCurrentSit();
+      drawImpactChart(cvs, rect.width, rect.height, sit, activeCalcCache || computeSituation(sit), state.scaleMode);
+    }
+
+    function drawImpactChart(canvas, w, h, sit, calc, scaleMode) {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+
+      const cx = w / 2, cy = h / 2;
+      const pad = 34;
+      const radiusPx = Math.min(w, h) / 2 - pad;
+
+      if (calc.mtAz === null) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '700 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('基準砲と目標の座標を入力してください', cx, cy);
+        return;
+      }
+
+      const zV = calc.zoneVert || 0, zH = calc.zoneHoriz || 0;
+      let maxRange;
+      if (scaleMode === 'auto') {
+        let maxAbs = Math.max(zV * 0.75, zH * 0.75, 50);
+        calc.validPlots.forEach((p) => { maxAbs = Math.max(maxAbs, Math.abs(p.xRot) * 1.25, Math.abs(p.yRot) * 1.25); });
+        const steps = [50, 100, 150, 200, 300, 400, 500, 750, 1000, 1500, 2000, 3000];
+        maxRange = steps.find((s) => s >= maxAbs) || Math.ceil(maxAbs / 1000) * 1000;
+      } else {
+        maxRange = Number(scaleMode) || 200;
+      }
+
+      const pxPerM = radiusPx / maxRange;
+      const toX = (m) => cx + m * pxPerM;
+      const toY = (m) => cy - m * pxPerM;
+
+      // グリッド
+      const step = maxRange <= 60 ? 10 : maxRange <= 120 ? 20 : maxRange <= 260 ? 50 : maxRange <= 600 ? 100 : 200;
+      const maxG = Math.floor(maxRange / step) * step;
+      for (let g = -maxG; g <= maxG; g += step) {
+        const px = toX(g), py = toY(g);
+        ctx.strokeStyle = g === 0 ? '#64748b' : '#e2e8f0';
+        ctx.lineWidth = g === 0 ? 1.3 : 1;
+        ctx.beginPath(); ctx.moveTo(px, 12); ctx.lineTo(px, h - 12); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(12, py); ctx.lineTo(w - 12, py); ctx.stroke();
+
+        if (g !== 0) {
+          ctx.fillStyle = '#64748b';
+          ctx.font = '10px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`${g > 0 ? '+' : ''}${g}`, px, cy + 12);
+          ctx.textAlign = 'left';
+          ctx.fillText(`${g > 0 ? '+' : ''}${g}m`, cx + 4, py + 3);
+        }
+      }
+
+      // 砲目線（真上矢印）
+      ctx.save();
+      ctx.strokeStyle = '#0f172a';
+      ctx.fillStyle = '#0f172a';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(cx, 30); ctx.lineTo(cx, 12); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, 8); ctx.lineTo(cx - 5, 17); ctx.lineTo(cx + 5, 17); ctx.closePath(); ctx.fill();
+      ctx.font = '700 10.5px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`砲目線 ${fmtMil4(calc.mtAz)}ミル`, cx + 8, 19);
+      ctx.restore();
+
+      // 観目線（FO→目標破線）＋ 目標中心の直交横線（遠近境界）
+      if (calc.otAz !== null) {
+        const dRad = ((calc.otAz - calc.mtAz) * Math.PI) / 3200;
+        const cdx = Math.sin(dRad), cdy = -Math.cos(dRad);
+        const pdx = -cdy, pdy = cdx;
+        const otLen = Math.min(w, h) * 0.42;
+        const crLen = Math.min(w, h) * 0.35;
+        const nx = cx - cdx * otLen, ny = cy - cdy * otLen;
+        const fx = cx + cdx * otLen, fy = cy + cdy * otLen;
+
+        ctx.save();
+        // 直交遠近境界線
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([3, 4]);
+        ctx.beginPath();
+        ctx.moveTo(cx - pdx * crLen, cy - pdy * crLen);
+        ctx.lineTo(cx + pdx * crLen, cy + pdy * crLen);
+        ctx.stroke();
+
+        // 観目線本体
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1.9;
+        ctx.setLineDash([7, 4]);
+        ctx.beginPath(); ctx.moveTo(nx, ny); ctx.lineTo(fx, fy); ctx.stroke();
+        ctx.setLineDash([]);
+
+        const ang = Math.atan2(fy - ny, fx - nx);
+        ctx.fillStyle = '#475569';
+        ctx.beginPath();
+        ctx.moveTo(fx, fy);
+        ctx.lineTo(fx - 9 * Math.cos(ang - 0.38), fy - 9 * Math.sin(ang - 0.38));
+        ctx.lineTo(fx - 9 * Math.cos(ang + 0.38), fy - 9 * Math.sin(ang + 0.38));
+        ctx.closePath();
+        ctx.fill();
+
+        const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+        ctx.font = '700 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+        const nlx = clamp(nx, 36, w - 36), nly = clamp(ny + (ny >= cy ? 12 : -10), 18, h - 18);
+        const flx = clamp(fx, 48, w - 48), fly = clamp(fy + (fy >= cy ? 12 : -10), 18, h - 18);
+        ctx.strokeText('FO(近)', nlx, nly); ctx.fillText('FO(近)', nlx, nly);
+        ctx.strokeText('観目線(遠)', flx, fly); ctx.fillText('観目線(遠)', flx, fly);
+        ctx.restore();
+      }
+
+      // 採点圏枠
+      if (zV > 0 && zH > 0) {
+        const rx = toX(-zH / 2), ry = toY(zV / 2), rw = zH * pxPerM, rh = zV * pxPerM;
+        ctx.save();
+        ctx.fillStyle = 'rgba(51, 65, 85, 0.06)';
+        ctx.fillRect(rx, ry, rw, rh);
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 4]);
+        ctx.strokeRect(rx, ry, rw, rh);
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#334155';
+        ctx.font = '700 10px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`${sit.specs.scoringZone} ${zV.toFixed(1)}×${zH.toFixed(1)}m`, Math.max(12, rx), Math.max(30, ry - 5));
+        ctx.restore();
+      }
+
+      // 目標原点
+      ctx.save();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, 7, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx - 11, cy); ctx.lineTo(cx + 11, cy); ctx.moveTo(cx, cy - 11); ctx.lineTo(cx, cy + 11); ctx.stroke();
+      ctx.restore();
+
+      // 弾着プロット
+      calc.validPlots.forEach((p) => {
+        const px = toX(p.xRot), py = toY(p.yRot);
+        const sc = SQUAD_COLORS[p.squadIndex] || SQUAD_COLORS[1];
+        ctx.save();
+        ctx.beginPath(); ctx.arc(px, py, 6.5, 0, Math.PI * 2);
+        ctx.fillStyle = sc.fill; ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = sc.stroke; ctx.stroke();
+        ctx.font = '700 10.5px monospace';
+        ctx.textAlign = 'left';
+        ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff';
+        ctx.strokeText(String(p.num), px + 8, py + 4);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillText(String(p.num), px + 8, py + 4);
+        ctx.restore();
+      });
+
+      // MPI
+      if (calc.mpi) {
+        const mx = toX(calc.mpi.x), my = toY(calc.mpi.y), sz = 8;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(mx, my - sz); ctx.lineTo(mx + sz, my); ctx.lineTo(mx, my + sz); ctx.lineTo(mx - sz, my);
+        ctx.closePath();
+        ctx.fillStyle = '#ffffff'; ctx.fill();
+        ctx.lineWidth = 2.3; ctx.strokeStyle = '#0f172a'; ctx.stroke();
+        const label = `MPI(${calc.mpi.x >= 0 ? '右' : '左'}${Math.abs(calc.mpi.x).toFixed(1)},${calc.mpi.y >= 0 ? '遠' : '近'}${Math.abs(calc.mpi.y).toFixed(1)})`;
+        ctx.font = '700 9.5px sans-serif';
+        ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff';
+        ctx.strokeText(label, mx + 10, my + 3);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillText(label, mx + 10, my + 3);
+        ctx.restore();
+      }
+
+      // 真北コンパス
+      const a = (calc.mtAz * Math.PI) / 3200;
+      const nx = -Math.sin(a), ny = -Math.cos(a);
+      const ncx = w - 30, ncy = 34;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(ncx, ncy, 18, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.fill();
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.3; ctx.stroke();
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(ncx - nx * 8, ncy - ny * 8); ctx.lineTo(ncx + nx * 10, ncy + ny * 10); ctx.stroke();
+      ctx.fillStyle = '#0f172a'; ctx.font = '800 9.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('N', ncx + nx * 14, ncy + ny * 14);
+      ctx.restore();
+
+      ctx.fillStyle = '#475569';
+      ctx.font = '700 10px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`±${Math.round(maxRange)}m / 1目盛${step}m`, 10, h - 10);
+    }
+
+    /* -------------------------------------------------------------------------
+       7. Service Worker 登録・更新検知・キャッシュクリア
+       ------------------------------------------------------------------------- */
+    function initPWA() {
+      document.getElementById('appVersionBadge').textContent = APP_VERSION;
+      document.getElementById('pwaVersionText').textContent = APP_VERSION;
+      const statusEl = document.getElementById('pwaStatusText');
+
+      const updateNetUI = () => {
+        const online = navigator.onLine;
+        document.getElementById('netDot').classList.toggle('offline', !online);
+        document.getElementById('netLabel').textContent = online ? 'オンライン' : 'オフライン';
+      };
+      window.addEventListener('online', updateNetUI);
+      window.addEventListener('offline', updateNetUI);
+      updateNetUI();
+
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        navigator.serviceWorker.register('./sw.js').then((reg) => {
+          swRegistration = reg;
+          statusEl.textContent = 'オフラインPWA有効 (Service Worker 稼働中)';
+
+          const showUpdateBanner = () => {
+            document.getElementById('swUpdateBanner').classList.remove('hidden');
+            statusEl.textContent = '新しいバージョンが待機中です。「今すぐ更新」を押してください。';
+          };
+
+          if (reg.waiting) showUpdateBanner();
+
+          reg.addEventListener('updatefound', () => {
+            const newWorker = reg.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener('statechange', () => {
+              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                showUpdateBanner();
+              }
+            });
+          });
+        }).catch(() => {
+          statusEl.textContent = 'Service Worker 登録スキップ（ローカル実行または未配置）';
+        });
+
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (swReloading) return;
+          swReloading = true;
+          location.reload();
+        });
+      } else {
+        statusEl.textContent = 'ローカルファイルモード（HTTPS公開時にPWA更新機能が有効になります）';
+      }
+
+      document.getElementById('btnSwApplyUpdate').addEventListener('click', () => {
+        if (swRegistration && swRegistration.waiting) {
+          swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
+        } else {
+          location.reload();
+        }
+      });
+
+      document.getElementById('btnCheckUpdate').addEventListener('click', async () => {
+        if (!navigator.onLine) {
+          showToast('オフラインのため更新確認できません', 'error');
+          return;
+        }
+        if (!swRegistration) {
+          showToast('現在ローカルモードのため更新確認は利用できません');
+          return;
+        }
+        try {
+          await swRegistration.update();
+          if (swRegistration.waiting || swRegistration.installing) {
+            showToast('新しいバージョンが見つかりました');
+          } else {
+            showToast(`最新バージョン (${APP_VERSION}) です`);
+          }
+        } catch (e) {
+          showToast('更新確認に失敗しました', 'error');
+        }
+      });
+
+      document.getElementById('btnClearCache').addEventListener('click', () => {
+        openConfirmModal('キャッシュクリア', 'アプリのキャッシュを削除して再読み込みしますか？（保存済みの射撃記録は消えません）', async () => {
+          try {
+            if ('caches' in window) {
+              const keys = await caches.keys();
+              await Promise.all(keys.map((k) => caches.delete(k)));
+            }
+            location.reload();
+          } catch (e) {
+            location.reload();
+          }
+        });
+      });
+    }
+
+    /* -------------------------------------------------------------------------
+       8. 印刷（現在状況 / 全状況一括）
+       ------------------------------------------------------------------------- */
+    function printSituations(list) {
+      const area = document.getElementById('printArea');
+      area.innerHTML = '';
+      const queue = [];
+      const now = new Date().toLocaleString('ja-JP');
+
+      list.forEach((sit, idx) => {
+        const calc = computeSituation(sit);
+        const page = document.createElement('div');
+        page.className = 'print-page';
+        const sqCnt = Number(sit.info.squadCount) || 2;
+
+        const cRows = COORD_DEFS.filter((d) => !(d.type === 'gun' && d.gunIndex > sqCnt)).map((d) => {
+          const c = sit.coords[d.key] || {};
+          const az = d.type === 'target' ? '基準点' : (calc.azMap[d.key] !== undefined ? fmtMil4(calc.azMap[d.key]) : '-');
+          const rn = d.type === 'target' ? '0' : (calc.rnMap[d.key] !== undefined ? Math.round(calc.rnMap[d.key]) : '-');
+          return `<tr><td>${d.label}</td><td>${esc(c.name)}</td><td class="text-right mono">${fmtCoord(c.e)}</td><td class="text-right mono">${fmtCoord(c.n)}</td><td class="text-right mono">${fmtElev(c.h)}</td><td class="text-right mono">${az}</td><td class="text-right mono">${rn}</td></tr>`;
+        }).join('');
+
+        const lastIdx = sit.shots.reduce((a, s, i) => (s.op1 || s.op2 || s.op3 ? i : a), 5);
+        const sRows = sit.shots.slice(0, lastIdx + 1).map((s, i) => {
+          const r = calc.shotResults[i];
+          return `<tr><td class="text-center mono">${i + 1}</td><td class="text-center">${esc(s.squad)}</td><td class="text-right mono">${esc(s.op1)}</td><td class="text-right mono">${esc(s.op2)}</td><td class="text-right mono">${esc(s.op3)}</td><td class="text-right mono">${r.valid ? fmtCoord(r.e) : ''}</td><td class="text-right mono">${r.valid ? fmtCoord(r.n) : ''}</td><td class="text-right mono">${r.valid && r.xRot !== null ? `${r.xRot >= 0 ? '右' : '左'}${Math.abs(r.xRot).toFixed(1)}` : ''}</td><td class="text-right mono">${r.valid && r.yRot !== null ? `${r.yRot >= 0 ? '遠' : '近'}${Math.abs(r.yRot).toFixed(1)}` : ''}</td></tr>`;
+        }).join('');
+
+        page.innerHTML = `
+          <div class="print-head">
+            <div><strong>${esc(sit.info.title || '迫撃砲 射撃記録・弾着図')} — 【${esc(sit.tabName)}】</strong><div style="font-size:7.5pt;">日時:${esc(sit.info.date || '-')} / 場所:${esc(sit.info.place || '-')} / 天候:${esc(sit.info.weather || '-')} / 基準砲:砲${sit.info.baseGun}</div></div>
+            <div style="font-size:7.5pt;">${now}</div>
+          </div>
+          <table class="print-table"><thead><tr><th>区分</th><th>地点名</th><th>E</th><th>N</th><th>H</th><th>方位角</th><th>距離(m)</th></tr></thead><tbody>${cRows}</tbody></table>
+          <div class="print-canvas-wrap"><canvas id="pCvs_${idx}" style="width:420px;height:420px;"></canvas></div>
+          <table class="print-table"><thead><tr><th>弾</th><th>分隊</th><th>OP1</th><th>OP2</th><th>OP3</th><th>弾着E</th><th>弾着N</th><th>左右m</th><th>遠近m</th></tr></thead><tbody>${sRows}</tbody></table>
+        `;
+        area.appendChild(page);
+        queue.push({ id: `pCvs_${idx}`, sit, calc });
+      });
+
+      queue.forEach((q) => {
+        const c = document.getElementById(q.id);
+        if (c) drawImpactChart(c, 420, 420, q.sit, q.calc, state.scaleMode);
+      });
+      setTimeout(() => window.print(), 120);
+    }
+
+    /* -------------------------------------------------------------------------
+       9. モーダル・トースト・イベント登録
+       ------------------------------------------------------------------------- */
+    let confirmCb = null;
+    function openConfirmModal(title, msg, cb) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalMsg').textContent = msg;
+      confirmCb = cb;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function showToast(msg, type = 'ok') {
+      const box = document.getElementById('toastBox');
+      const d = document.createElement('div');
+      d.className = type === 'error' ? 'toast toast-error' : 'toast';
+      d.textContent = msg;
+      box.appendChild(d);
+      setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 260); }, 2300);
+    }
+
+    function switchBottomTab(tab) {
+      activeBottomTab = tab;
+      document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+      document.getElementById('viewCoords').classList.toggle('hidden', tab !== 'coords');
+      document.getElementById('viewShots').classList.toggle('hidden', tab !== 'shots');
+      document.getElementById('viewChart').classList.toggle('hidden', tab !== 'chart');
+      document.getElementById('viewManage').classList.toggle('hidden', tab !== 'manage');
+      if (tab === 'chart') setTimeout(drawActiveChart, 20);
+      if (tab === 'manage') renderMasterList();
+    }
+
+    function addSituation(keepCoords = false) {
+      const sit1 = state.situations[0];
+      const cur = getCurrentSit();
+      const name = `状況${state.situations.length + 1}`;
+      const newSit = createEmptySituation(name, sit1 ? sit1.info : null);
+      if (keepCoords && cur) {
+        newSit.info.squadCount = cur.info.squadCount;
+        newSit.info.baseGun = cur.info.baseGun;
+        newSit.specs = { ...cur.specs };
+        COORD_DEFS.forEach((d) => { if (d.type !== 'target') newSit.coords[d.key] = { ...cur.coords[d.key] }; });
+      }
+      state.situations.push(newSit);
+      state.activeIndex = state.situations.length - 1;
+      saveState();
+      fullRender();
+      showToast(keepCoords ? `「${name}」を追加（座標引継）` : `「${name}」を追加しました`);
+    }
+
+    function syncStaticInputs() {
+      const sit = getCurrentSit();
+      document.getElementById('infoSituation').value = sit.tabName || '';
+      document.getElementById('infoTitle').value = sit.info.title || '';
+      document.getElementById('infoDate').value = sit.info.date || '';
+      document.getElementById('infoWeather').value = sit.info.weather || '';
+      document.getElementById('infoPlace').value = sit.info.place || '';
+      document.getElementById('selectSquadCount').value = String(sit.info.squadCount || 2);
+      renderBaseGunSelect();
+
+      document.getElementById('specCharge').value = sit.specs.charge || '';
+      document.getElementById('specPER').value = sit.specs.per !== '' ? sit.specs.per : '';
+      document.getElementById('specPED').value = sit.specs.ped !== '' ? sit.specs.ped : '';
+      document.getElementById('specScoringZone').value = sit.specs.scoringZone || '2PER(D)';
+      document.getElementById('specGunInterval').value = sit.specs.gunInterval !== '' ? sit.specs.gunInterval : '';
+
+      document.querySelectorAll('.scale-pill').forEach((p) => {
+        p.classList.toggle('active', p.dataset.scale === String(state.scaleMode));
+      });
+    }
+
+    function fullRender() {
+      renderSituationTabs();
+      syncStaticInputs();
+      renderCoordCards();
+      renderShotCards();
+      renderMasterList();
+      renderLegend();
+      recalculateAll();
+    }
+
+    function bindEvents() {
+      // ボトムナビ切替
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchBottomTab(btn.dataset.tab));
+      });
+
+      // 状況追加（ヘッダー＋ / 管理タブ）
+      document.getElementById('btnQuickAddSit').addEventListener('click', () => addSituation(false));
+      document.getElementById('btnAddSit').addEventListener('click', () => addSituation(false));
+      document.getElementById('btnAddSitCoords').addEventListener('click', () => addSituation(true));
+      document.getElementById('btnDupSit').addEventListener('click', () => {
+        const cur = getCurrentSit();
+        const clone = JSON.parse(JSON.stringify(cur));
+        clone.id = 'sit_' + Date.now();
+        clone.tabName = `${cur.tabName}(複製)`;
+        clone.info.situation = clone.tabName;
+        state.situations.splice(state.activeIndex + 1, 0, clone);
+        state.activeIndex++;
+        saveState();
+        fullRender();
+        showToast('状況を複製しました');
+      });
+      document.getElementById('btnRenameSit').addEventListener('click', () => {
+        document.getElementById('renameInput').value = getCurrentSit().tabName;
+        document.getElementById('renameModal').classList.remove('hidden');
+      });
+      document.getElementById('renameCancel').addEventListener('click', () => document.getElementById('renameModal').classList.add('hidden'));
+      document.getElementById('renameOk').addEventListener('click', () => {
+        const v = document.getElementById('renameInput').value.trim();
+        if (!v) return;
+        const sit = getCurrentSit();
+        sit.tabName = v; sit.info.situation = v;
+        document.getElementById('infoSituation').value = v;
+        document.getElementById('renameModal').classList.add('hidden');
+        saveState();
+        renderSituationTabs();
+      });
+      document.getElementById('btnDelSit').addEventListener('click', () => {
+        if (state.situations.length <= 1) return;
+        openConfirmModal('状況の削除', `「${getCurrentSit().tabName}」を削除しますか？`, () => {
+          state.situations.splice(state.activeIndex, 1);
+          state.activeIndex = Math.max(0, state.activeIndex - 1);
+          saveState();
+          fullRender();
+          showToast('状況を削除しました');
+        });
+      });
+
+      // 基本情報
+      document.getElementById('infoSituation').addEventListener('input', (e) => {
+        const sit = getCurrentSit();
+        sit.info.situation = e.target.value;
+        sit.tabName = e.target.value.trim() || `状況${state.activeIndex + 1}`;
+        saveState();
+        renderSituationTabs();
+      });
+      [['infoTitle', 'title'], ['infoDate', 'date'], ['infoWeather', 'weather'], ['infoPlace', 'place']].forEach(([id, k]) => {
+        document.getElementById(id).addEventListener('input', (e) => { getCurrentSit().info[k] = e.target.value; saveState(); });
+      });
+      document.getElementById('selectSquadCount').addEventListener('change', (e) => {
+        const sit = getCurrentSit();
+        sit.info.squadCount = Number(e.target.value);
+        if (sit.info.baseGun > sit.info.squadCount) sit.info.baseGun = 1;
+        saveState();
+        renderBaseGunSelect();
+        renderCoordCards();
+        renderLegend();
+        recalculateAll();
+      });
+      document.getElementById('selectBaseGun').addEventListener('change', (e) => {
+        getCurrentSit().info.baseGun = Number(e.target.value);
+        saveState();
+        renderCoordCards();
+        recalculateAll();
+      });
+
+      // 座標カード（イベント委譲・常時4桁自動補正）
+      const coordList = document.getElementById('coordList');
+      const commitCoord = (el) => {
+        const sit = getCurrentSit();
+        const key = el.dataset.coordKey;
+        if (!key || !sit.coords[key]) return;
+        if (el.classList.contains('coord-name')) {
+          sit.coords[key].name = el.value.trim();
+          saveState();
+        } else if (el.classList.contains('coord-num')) {
+          const val = parseCoordVal(el.value);
+          sit.coords[key][el.dataset.field] = val;
+          el.value = fmtCoord(val);
+          saveState();
+          recalculateAll();
+        } else if (el.classList.contains('coord-elev')) {
+          const n = normalizeNumStr(el.value);
+          sit.coords[key].h = n === '' ? '' : (Number.isFinite(Number(n)) ? Number(n) : '');
+          el.value = fmtElev(sit.coords[key].h);
+          saveState();
+        }
+      };
+      coordList.addEventListener('change', (e) => {
+        const el = e.target;
+        if (el.classList.contains('coord-master-sel')) {
+          const m = state.masters.find((x) => x.id === el.value);
+          const key = el.dataset.coordKey;
+          if (m && key) {
+            getCurrentSit().coords[key] = { name: m.name, e: m.e, n: m.n, h: m.h };
+            const wrap = el.closest('.coord-item');
+            wrap.querySelector('.coord-name').value = m.name;
+            wrap.querySelector('[data-field="e"]').value = fmtCoord(m.e);
+            wrap.querySelector('[data-field="n"]').value = fmtCoord(m.n);
+            wrap.querySelector('[data-field="h"]').value = fmtElev(m.h);
+            el.value = '';
+            saveState();
+            recalculateAll();
+            showToast(`「${m.name}」を反映しました`);
+          }
+          return;
+        }
+        commitCoord(el);
+      });
+      coordList.addEventListener('focusout', (e) => {
+        if (e.target.classList.contains('coord-num') || e.target.classList.contains('coord-elev')) commitCoord(e.target);
+      });
+
+      // 諸元
+      document.getElementById('specCharge').addEventListener('input', (e) => { getCurrentSit().specs.charge = e.target.value; saveState(); });
+      [['specPER', 'per'], ['specPED', 'ped'], ['specGunInterval', 'gunInterval']].forEach(([id, k]) => {
+        const el = document.getElementById(id);
+        const upd = (rep) => {
+          const n = normalizeNumStr(el.value);
+          if (rep && el.value !== n) el.value = n;
+          getCurrentSit().specs[k] = n === '' ? '' : (Number.isFinite(Number(n)) ? Number(n) : '');
+          saveState();
+          recalculateAll();
+        };
+        el.addEventListener('input', (e) => upd(!e.isComposing));
+        el.addEventListener('blur', () => upd(true));
+      });
+      document.getElementById('specScoringZone').addEventListener('change', (e) => {
+        getCurrentSit().specs.scoringZone = e.target.value;
+        saveState();
+        recalculateAll();
+      });
+
+      // 弾着入力（一括分隊・部分更新・矢印/Enter移動）
+      document.getElementById('btnApplyBulkSquad').addEventListener('click', () => {
+        const sit = getCurrentSit();
+        const mode = document.getElementById('selectBulkSquad').value;
+        const cnt = Number(sit.info.squadCount) || 2;
+        sit.shots.forEach((s, idx) => {
+          const sq = mode === 'cycle' ? (idx % cnt) + 1 : Number(mode);
+          s.squad = `第${sq}`;
+          const sel = document.querySelector(`.shot-squad[data-shot-idx="${idx}"]`);
+          if (sel) sel.value = s.squad;
+          const dot = document.getElementById(`sqDot_${idx}`);
+          if (dot) {
+            const sc = SQUAD_COLORS[sq];
+            dot.style.background = sc.fill;
+            dot.style.borderColor = sc.stroke === '#ffffff' ? '#cbd5e1' : sc.stroke;
+          }
+        });
+        saveState();
+        renderLegend();
+        recalculateAll();
+        showToast('分隊を一括反映しました');
+      });
+
+      document.getElementById('btnAddShot1').addEventListener('click', () => { appendShotRows(1); showToast('1行追加しました'); });
+      document.getElementById('btnAddShot5').addEventListener('click', () => { appendShotRows(5); showToast('5行追加しました'); });
+
+      const shotList = document.getElementById('shotList');
+      const applyMil = (el, rep) => {
+        const sit = getCurrentSit();
+        const idx = Number(el.dataset.shotIdx);
+        const norm = normalizeNumStr(el.value);
+        if (rep && el.value !== norm) el.value = norm;
+        sit.shots[idx][el.dataset.field] = norm;
+        el.classList.toggle('text-neg', norm !== '' && Number.isFinite(Number(norm)) && Number(norm) < 0);
+        saveState();
+        recalculateAll();
+      };
+      shotList.addEventListener('input', (e) => { if (e.target.classList.contains('shot-mil')) applyMil(e.target, !e.isComposing); });
+      shotList.addEventListener('compositionend', (e) => { if (e.target.classList.contains('shot-mil')) applyMil(e.target, true); });
+      shotList.addEventListener('focusout', (e) => { if (e.target.classList.contains('shot-mil')) applyMil(e.target, true); });
+      shotList.addEventListener('change', (e) => {
+        if (!e.target.classList.contains('shot-squad')) return;
+        const idx = Number(e.target.dataset.shotIdx);
+        getCurrentSit().shots[idx].squad = e.target.value;
+        const sq = Math.min(6, Math.max(1, Number(e.target.value.replace('第', '')) || 1));
+        const sc = SQUAD_COLORS[sq];
+        const dot = document.getElementById(`sqDot_${idx}`);
+        if (dot) { dot.style.background = sc.fill; dot.style.borderColor = sc.stroke === '#ffffff' ? '#cbd5e1' : sc.stroke; }
+        saveState();
+        renderLegend();
+        recalculateAll();
+      });
+
+      shotList.addEventListener('keydown', (e) => {
+        if (e.isComposing || e.keyCode === 229) return;
+        const el = e.target.closest('.shot-mil');
+        if (!el) return;
+        const r = Number(el.dataset.rowIdx);
+        const cIdx = SHOT_NAV_COLS.indexOf(el.dataset.colKey);
+        const sit = getCurrentSit();
+        const focusTarget = (nr, nc) => {
+          const t = shotList.querySelector(`.shot-mil[data-row-idx="${nr}"][data-col-key="${nc}"]`);
+          if (t) { t.focus(); try { t.select(); } catch (_) {} }
+        };
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          applyMil(el, true);
+          if (cIdx < 2) focusTarget(r, SHOT_NAV_COLS[cIdx + 1]);
+          else {
+            const nr = r + 1 >= sit.shots.length ? appendShotRows(1) : r + 1;
+            focusTarget(nr, 'op1');
+          }
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          const nr = r + 1 >= sit.shots.length ? appendShotRows(1) : r + 1;
+          focusTarget(nr, el.dataset.colKey);
+        } else if (e.key === 'ArrowUp' && r > 0) {
+          e.preventDefault();
+          focusTarget(r - 1, el.dataset.colKey);
+        } else if (e.key === 'ArrowRight' && el.selectionStart === el.value.length && cIdx < 2) {
+          e.preventDefault();
+          focusTarget(r, SHOT_NAV_COLS[cIdx + 1]);
+        } else if (e.key === 'ArrowLeft' && el.selectionStart === 0 && cIdx > 0) {
+          e.preventDefault();
+          focusTarget(r, SHOT_NAV_COLS[cIdx - 1]);
+        }
+      });
+
+      // 弾着図スケール・PNG保存
+      document.getElementById('scalePills').addEventListener('click', (e) => {
+        const pill = e.target.closest('.scale-pill');
+        if (!pill) return;
+        state.scaleMode = pill.dataset.scale;
+        saveState();
+        document.querySelectorAll('.scale-pill').forEach((p) => p.classList.toggle('active', p === pill));
+        drawActiveChart();
+      });
+      document.getElementById('btnExportPng').addEventListener('click', () => {
+        drawActiveChart();
+        const a = document.createElement('a');
+        a.href = document.getElementById('impactCanvas').toDataURL('image/png');
+        a.download = `弾着図_${getCurrentSit().tabName}.png`;
+        a.click();
+        showToast('弾着図をPNG保存しました');
+      });
+
+      // マスタ管理（常時4桁自動補正）
+      document.getElementById('btnAddMaster').addEventListener('click', () => {
+        state.masters.push({ id: 'm_' + Date.now(), name: `地点${state.masters.length + 1}`, e: '', n: '', h: '' });
+        saveState();
+        renderMasterList();
+        renderCoordCards();
+      });
+      const masterList = document.getElementById('masterList');
+      const commitMaster = (el) => {
+        const idx = Number(el.dataset.mIdx);
+        const m = state.masters[idx];
+        if (!m) return;
+        if (el.classList.contains('master-name')) {
+          m.name = el.value.trim();
+          saveState();
+          renderCoordCards();
+        } else if (el.classList.contains('master-coord')) {
+          const val = parseCoordVal(el.value);
+          m[el.dataset.field] = val;
+          el.value = fmtCoord(val);
+          saveState();
+        } else if (el.classList.contains('master-elev')) {
+          const n = normalizeNumStr(el.value);
+          m.h = n === '' ? '' : (Number.isFinite(Number(n)) ? Number(n) : '');
+          el.value = fmtElev(m.h);
+          saveState();
+        }
+      };
+      masterList.addEventListener('change', (e) => commitMaster(e.target));
+      masterList.addEventListener('focusout', (e) => {
+        if (e.target.classList.contains('master-coord') || e.target.classList.contains('master-elev')) commitMaster(e.target);
+      });
+      masterList.addEventListener('click', (e) => {
+        const btn = e.target.closest('.btn-del-master');
+        if (!btn) return;
+        const idx = Number(btn.dataset.delM);
+        state.masters.splice(idx, 1);
+        saveState();
+        renderMasterList();
+        renderCoordCards();
+        showToast('マスタ地点を削除しました');
+      });
+
+      // JSON保存・読込・印刷・全消去
+      document.getElementById('btnExportJson').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `mortar_record_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`全${state.situations.length}状況をJSON保存しました`);
+      });
+      document.getElementById('inputImportJson').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const r = new FileReader();
+        r.onload = (ev) => {
+          try {
+            state = normalizeAppState(JSON.parse(ev.target.result));
+            saveState();
+            fullRender();
+            showToast(`JSONを読み込みました（全${state.situations.length}状況）`);
+          } catch (_) {
+            showToast('JSON形式が正しくありません', 'error');
+          }
+          e.target.value = '';
+        };
+        r.readAsText(file);
+      });
+      document.getElementById('btnPrintCurrent').addEventListener('click', () => printSituations([getCurrentSit()]));
+      document.getElementById('btnPrintAll').addEventListener('click', () => printSituations(state.situations));
+      document.getElementById('btnClearAll').addEventListener('click', () => {
+        openConfirmModal('全消去の確認', 'サンプルデータを含め、すべての状況・座標マスタを完全に消去しますか？\n再読込してもサンプルは復活しません。', () => {
+          state = createEmptyAppState();
+          saveState();
+          fullRender();
+          showToast('すべてのデータを消去しました');
+        });
+      });
+
+      // 確認モーダル
+      document.getElementById('modalCancel').addEventListener('click', () => document.getElementById('confirmModal').classList.add('hidden'));
+      document.getElementById('modalOk').addEventListener('click', () => {
+        document.getElementById('confirmModal').classList.add('hidden');
+        if (typeof confirmCb === 'function') confirmCb();
+      });
+
+      window.addEventListener('resize', () => {
+        if (activeBottomTab === 'chart') drawActiveChart();
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      bindEvents();
+      initPWA();
+      fullRender();
+    });
+  </script>
+</body>
+</html>
